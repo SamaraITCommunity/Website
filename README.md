@@ -8,10 +8,11 @@ HTTP API Самарского IT-сообщества на Yii 3 и PostgreSQL. 
 
 ```sh
 make init
+make migrate
 curl --fail http://127.0.0.1:8080/api/v1/health
 ```
 
-Compose-проект называется `website` и запускает Nginx, PHP-FPM, PostgreSQL. Порты и параметры базы задаются в `.env`. PostgreSQL доступен на `127.0.0.1:5432` с хоста и на `db:5432` внутри Compose. Данные хранятся в томе `website_postgres_data`. Конфигурация предназначена для локальной разработки.
+Compose-проект называется `website` и запускает Nginx, PHP-FPM, PostgreSQL и MailHog. Порты и параметры базы задаются в `.env`. PostgreSQL доступен на `127.0.0.1:5432` с хоста и на `db:5432` внутри Compose. Данные хранятся в томе `website_postgres_data`. Конфигурация предназначена для локальной разработки.
 
 ```sh
 make up                         # запустить контейнеры
@@ -24,4 +25,4 @@ make test                       # тесты Codeception
 
 ## Подключение фронтенда
 
-Локальный Next.js может проксировать относительные запросы `/api/v1/*` на `http://127.0.0.1:8080`. Для проверки связи доступен `GET /api/v1/health`, который возвращает `{"status":"ok"}`.
+Локальный Next.js может проксировать относительные запросы `/api/v1/*` на `http://127.0.0.1:8080`. Для проверки связи доступен `GET /api/v1/health`, который возвращает `{"status":"ok"}`. API аккаунтов описан в [документации Identity](src/Modules/Identity/README.md).

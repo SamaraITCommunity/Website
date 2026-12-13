@@ -3,7 +3,7 @@
 COMPOSE ?= docker compose
 ARGS ?=
 
-.PHONY: help init build install up down restart ps logs shell composer yii test
+.PHONY: help init build install up down restart ps logs shell composer yii test migrate
 
 help: ## Показать доступные команды
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -46,3 +46,7 @@ yii: ## Выполнить команду Yii; например, make yii ARGS="
 
 test: ## Запустить тесты Codeception; ARGS позволяет выбрать набор
 	$(COMPOSE) run --rm app vendor/bin/codecept run $(ARGS)
+
+migrate: ## Применить миграции учётных записей и профилей
+	$(COMPOSE) exec app php yii identity:migrate
+	$(COMPOSE) exec app php yii profile:migrate

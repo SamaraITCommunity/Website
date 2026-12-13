@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Web\ApiProblems;
+use App\Web\CsrfFailureHandler;
 use App\Web\NotFound\NotFoundHandler;
 use Yiisoft\Csrf\CsrfTokenMiddleware;
 use Yiisoft\Definitions\DynamicReference;
@@ -28,6 +30,7 @@ return [
                     [
                         ErrorCatcher::class,
                         SessionMiddleware::class,
+                        ApiProblems::class,
                         CsrfTokenMiddleware::class,
                         RequestCatcherMiddleware::class,
                         Router::class,
@@ -35,6 +38,12 @@ return [
                 ],
             ]),
             'fallbackHandler' => Reference::to(NotFoundHandler::class),
+        ],
+    ],
+
+    CsrfTokenMiddleware::class => [
+        '__construct()' => [
+            'failureHandler' => Reference::to(CsrfFailureHandler::class),
         ],
     ],
 

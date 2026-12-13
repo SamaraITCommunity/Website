@@ -15,6 +15,9 @@ services:
       DB_NAME: ${POSTGRES_DB:-website}
       DB_USER: ${POSTGRES_USER:-website}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-website}
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailhog:1025}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@sitc.test}
+      FRONTEND_URL: ${FRONTEND_URL:-http://127.0.0.1:3001}
     depends_on:
       db:
         condition: service_healthy
@@ -43,6 +46,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:${MAILHOG_PORT:-8025}:8025"
 
 volumes:
   postgres_data:

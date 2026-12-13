@@ -11,7 +11,10 @@ return [
             '$params',
             'web/params.php',
         ],
-        'params-console' => '$params',
+        'params-console' => [
+            '$params',
+            'console/params.php',
+        ],
         'di' => 'common/di/*.php',
         'di-web' => [
             '$di',
