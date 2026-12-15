@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Events\Infrastructure;
 
+use App\Modules\Events\Application\CalendarMonth;
 use App\Modules\Events\Application\EventCursor;
+use App\Modules\Events\Application\EventFilters;
 use App\Modules\Events\Application\EventListFilters;
 use App\Shared\Database\ConnectionFactory;
 use Closure;
@@ -27,7 +29,7 @@ final readonly class Events
 
     private const EVENT_SOURCE = ' FROM events.event AS e JOIN events.event_type AS t ON t.id = e.type_id';
     private const PUBLISHED = 'e.published_at <= CURRENT_TIMESTAMP';
-    private const SAMARA_YEAR = "EXTRACT(YEAR FROM e.starts_at AT TIME ZONE 'Europe/Samara')::integer";
+    private const SAMARA_YEAR = "EXTRACT(YEAR FROM e.starts_at AT TIME ZONE '" . CalendarMonth::TIMEZONE . "')::integer";
 
     public function __construct(private ConnectionFactory $factory) {}
 
@@ -35,19 +37,10 @@ final readonly class Events
     public function list(EventListFilters $filters, ?EventCursor $cursor): array
     {
         $past = $filters->period === 'past';
-        $where = [
-            self::PUBLISHED,
-            $past
-                ? 'COALESCE(e.ends_at, e.starts_at) <= CURRENT_TIMESTAMP'
-                : '(e.starts_at IS NULL OR COALESCE(e.ends_at, e.starts_at) > CURRENT_TIMESTAMP)',
-        ];
-        $params = [];
-        foreach (['type_id' => $filters->type, 'format' => $filters->format, 'organizer' => $filters->organizer] as $column => $value) {
-            if ($value !== null) {
-                $where[] = "e.$column = :$column";
-                $params[$column] = $value;
-            }
-        }
+        [$where, $params] = $this->publishedFilters($filters->event);
+        $where[] = $past
+            ? 'COALESCE(e.ends_at, e.starts_at) <= CURRENT_TIMESTAMP'
+            : '(e.starts_at IS NULL OR COALESCE(e.ends_at, e.starts_at) > CURRENT_TIMESTAMP)';
 
         return $this->readSnapshot(function (PDO $db) use ($filters, $cursor, $past, $where, $params): array {
             $years = $past ? $this->availableYears($db, $where, $params) : [];
@@ -73,6 +66,29 @@ final readonly class Events
             $query->execute($params);
             return ['rows' => $query->fetchAll(PDO::FETCH_ASSOC), 'availableYears' => $years];
         });
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function calendar(CalendarMonth $month, EventFilters $filters): array
+    {
+        [$start, $end] = $month->bounds();
+        [$where, $params] = $this->publishedFilters($filters);
+        $where[] = 'e.starts_at < bounds.month_end';
+        $where[] = '(e.starts_at >= bounds.month_start OR e.ends_at > bounds.month_start)';
+        $params += ['month_start' => $start, 'month_end' => $end];
+
+        $timezone = CalendarMonth::TIMEZONE;
+        $query = $this->factory->create()->prepare(
+            'WITH bounds AS (SELECT '
+            . "CAST(:month_start AS timestamp) AT TIME ZONE '$timezone' AS month_start, "
+            . "CAST(:month_end AS timestamp) AT TIME ZONE '$timezone' AS month_end)"
+            . ' SELECT ' . self::CARD_COLUMNS . self::EVENT_SOURCE . ' CROSS JOIN bounds'
+            . ' WHERE ' . implode(' AND ', $where)
+            . ' ORDER BY e.starts_at, e.id',
+        );
+        $query->execute($params);
+
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function findPublishedBySlug(string $slug): ?array
@@ -155,6 +171,21 @@ final readonly class Events
         return $past
             ? "(e.starts_at, e.id) < $tuple"
             : "(e.starts_at IS NULL OR (e.starts_at, e.id) > $tuple)";
+    }
+
+    /** @return array{list<string>, array<string, string>} */
+    private function publishedFilters(EventFilters $filters): array
+    {
+        $where = [self::PUBLISHED];
+        $params = [];
+        foreach (['type_id' => $filters->type, 'format' => $filters->format, 'organizer' => $filters->organizer] as $column => $value) {
+            if ($value !== null) {
+                $where[] = "e.$column = :$column";
+                $params[$column] = $value;
+            }
+        }
+
+        return [$where, $params];
     }
 
     /**

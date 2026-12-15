@@ -22,4 +22,15 @@ final class EventQueryCest
         $I->canSeeResponseCodeIs(422);
         $I->seeInSource('"fields":{"cursor":');
     }
+
+    public function calendarRequiresMonthAndValidSharedFilters(WebTester $I): void
+    {
+        $I->amOnPage('/api/v1/events/calendar');
+        $I->canSeeResponseCodeIs(422);
+        $I->seeInSource('"fields":{"month":');
+
+        $I->amOnPage('/api/v1/events/calendar?month=2026-12&organizer=unknown');
+        $I->canSeeResponseCodeIs(422);
+        $I->seeInSource('"fields":{"organizer":');
+    }
 }

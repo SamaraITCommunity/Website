@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Events\Presentation\Http;
 
+use App\Modules\Events\Application\CalendarMonth;
 use App\Modules\Events\Application\EventCursor;
+use App\Modules\Events\Application\EventFilters;
 use App\Modules\Events\Application\EventListFilters;
 use App\Modules\Events\Infrastructure\Events;
 use App\Web\ApiProblem;
@@ -61,14 +63,25 @@ final readonly class EventsAction
         throw new ApiProblem(404, 'NOT_FOUND', 'Событие не найдено.');
     }
 
+    public function calendar(ServerRequestInterface $request): ResponseInterface
+    {
+        $input = $request->getQueryParams();
+        $month = CalendarMonth::parse($input['month'] ?? null);
+        if ($month === null) {
+            throw ApiProblem::validation(['month' => ['Укажите месяц в формате YYYY-MM.']]);
+        }
+
+        return $this->responses->json([
+            'month' => $month->value,
+            'timezone' => CalendarMonth::TIMEZONE,
+            'items' => array_map(EventView::card(...), $this->events->calendar($month, $this->eventFilters($input))),
+        ]);
+    }
+
     private function filters(array $input): EventListFilters
     {
         $period = $this->option($input, 'period', ['upcoming', 'past']) ?? 'upcoming';
-        $type = $input['type'] ?? null;
-        if ($type !== null && (!is_string($type) || strlen($type) > 64
-            || str_contains($type, "\0") || preg_match('/\S/u', $type) !== 1)) {
-            throw ApiProblem::validation(['type' => ['Укажите корректный идентификатор типа события.']]);
-        }
+        $event = $this->eventFilters($input);
         $year = $this->integer($input, 'year', 1, 9999);
         if ($year !== null && $period !== 'past') {
             throw ApiProblem::validation(['year' => ['Год можно указывать только для архива.']]);
@@ -76,11 +89,24 @@ final readonly class EventsAction
 
         return new EventListFilters(
             $period,
+            $event,
+            $year,
+            $this->integer($input, 'limit', 1, 100) ?? 20,
+        );
+    }
+
+    private function eventFilters(array $input): EventFilters
+    {
+        $type = $input['type'] ?? null;
+        if ($type !== null && (!is_string($type) || str_contains($type, "\0")
+            || preg_match('/\S/u', $type) !== 1 || mb_strlen($type, 'UTF-8') > 64)) {
+            throw ApiProblem::validation(['type' => ['Укажите корректный идентификатор типа события.']]);
+        }
+
+        return new EventFilters(
             $type,
             $this->option($input, 'format', ['online', 'offline']),
             $this->option($input, 'organizer', ['sitc', 'partner']),
-            $year,
-            $this->integer($input, 'limit', 1, 100) ?? 20,
         );
     }
 

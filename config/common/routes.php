@@ -26,6 +26,7 @@ return [
             Route::get('/me/access')->action([AccountAction::class, 'access'])->name('account.access'),
             Route::patch('/me/profile')->action([AccountAction::class, 'update'])->name('account.profile.update'),
             Route::get('/events')->action([EventsAction::class, 'index'])->name('events.index'),
+            Route::get('/events/calendar')->action([EventsAction::class, 'calendar'])->name('events.calendar'),
             Route::get('/events/{slug}')->action([EventsAction::class, 'detail'])->name('events.detail'),
         ),
 ];
