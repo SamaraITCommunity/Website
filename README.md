@@ -26,3 +26,5 @@ make test                       # тесты Codeception
 ## Подключение фронтенда
 
 Локальный Next.js может проксировать относительные запросы `/api/v1/*` на `http://127.0.0.1:8080`. Для проверки связи доступен `GET /api/v1/health`, который возвращает `{"status":"ok"}`. API аккаунтов описан в [документации Identity](src/Modules/Identity/README.md).
+
+Правила публикации и параметры API событий описаны в [документации Events](src/Modules/Events/README.md).

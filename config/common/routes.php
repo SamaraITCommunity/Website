@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Events\Presentation\Http\EventsAction;
 use App\Modules\Identity\Presentation\Http\AuthAction;
 use App\Modules\Profile\Presentation\Http\AccountAction;
 use App\Web\HealthAction;
@@ -24,5 +25,7 @@ return [
             Route::get('/me')->action([AccountAction::class, 'me'])->name('account.me'),
             Route::get('/me/access')->action([AccountAction::class, 'access'])->name('account.access'),
             Route::patch('/me/profile')->action([AccountAction::class, 'update'])->name('account.profile.update'),
+            Route::get('/events')->action([EventsAction::class, 'index'])->name('events.index'),
+            Route::get('/events/{slug}')->action([EventsAction::class, 'detail'])->name('events.detail'),
         ),
 ];

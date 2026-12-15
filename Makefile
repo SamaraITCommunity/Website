@@ -47,6 +47,7 @@ yii: ## Выполнить команду Yii; например, make yii ARGS="
 test: ## Запустить тесты Codeception; ARGS позволяет выбрать набор
 	$(COMPOSE) run --rm app vendor/bin/codecept run $(ARGS)
 
-migrate: ## Применить миграции учётных записей и профилей
+migrate: ## Применить миграции бэкенда
 	$(COMPOSE) exec app php yii identity:migrate
 	$(COMPOSE) exec app php yii profile:migrate
+	$(COMPOSE) exec app php yii events:migrate
