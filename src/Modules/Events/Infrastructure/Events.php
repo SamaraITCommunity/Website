@@ -7,6 +7,7 @@ namespace App\Modules\Events\Infrastructure;
 use App\Modules\Events\Application\EventCursor;
 use App\Modules\Events\Application\EventListFilters;
 use App\Shared\Database\ConnectionFactory;
+use Closure;
 use PDO;
 use Throwable;
 
@@ -48,10 +49,7 @@ final readonly class Events
             }
         }
 
-        $db = $this->factory->create();
-        $db->beginTransaction();
-        try {
-            $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+        return $this->readSnapshot(function (PDO $db) use ($filters, $cursor, $past, $where, $params): array {
             $years = $past ? $this->availableYears($db, $where, $params) : [];
             if ($filters->year !== null) {
                 $where[] = self::SAMARA_YEAR . ' = :year';
@@ -73,28 +71,66 @@ final readonly class Events
                 . " ORDER BY $order LIMIT :limit",
             );
             $query->execute($params);
-            $rows = $query->fetchAll(PDO::FETCH_ASSOC);
-            $db->commit();
-
-            return ['rows' => $rows, 'availableYears' => $years];
-        } catch (Throwable $exception) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
-            throw $exception;
-        }
+            return ['rows' => $query->fetchAll(PDO::FETCH_ASSOC), 'availableYears' => $years];
+        });
     }
 
     public function findPublishedBySlug(string $slug): ?array
     {
-        $query = $this->factory->create()->prepare(
-            'SELECT ' . self::CARD_COLUMNS
-            . ', e.description, e.venue_name, e.venue_address, e.venue_map_url, e.venue_directions, e.chat_url'
-            . self::EVENT_SOURCE . ' WHERE ' . self::PUBLISHED . ' AND e.slug = :slug',
-        );
-        $query->execute(['slug' => $slug]);
+        return $this->readSnapshot(function (PDO $db) use ($slug): ?array {
+            $query = $db->prepare(
+                'SELECT ' . self::CARD_COLUMNS
+                . ', e.description, e.venue_name, e.venue_address, e.venue_map_url, e.venue_directions, e.chat_url'
+                . self::EVENT_SOURCE . ' WHERE ' . self::PUBLISHED . ' AND e.slug = :slug',
+            );
+            $query->execute(['slug' => $slug]);
+            $event = $query->fetch(PDO::FETCH_ASSOC);
+            if ($event === false) {
+                return null;
+            }
 
-        return $query->fetch(PDO::FETCH_ASSOC) ?: null;
+            $id = (int) $event['id'];
+            $event['schedule'] = $this->schedule($db, $id);
+            $event['speakers'] = $this->speakers($db, $id);
+
+            return $event;
+        });
+    }
+
+    private function schedule(PDO $db, int $eventId): array
+    {
+        $query = $db->prepare(<<<'SQL'
+            SELECT s.id, s.starts_at, s.ends_at, s.title, s.description, s.track, s.room,
+                COALESCE((
+                    SELECT json_agg(a.speaker_id::text ORDER BY a.position, a.speaker_id)
+                    FROM events.schedule_speaker AS a
+                    WHERE a.schedule_item_id = s.id
+                ), '[]'::json) AS speaker_ids
+            FROM events.schedule_item AS s
+            WHERE s.event_id = :event_id
+            ORDER BY s.starts_at, s.id
+            SQL);
+        $query->execute(['event_id' => $eventId]);
+
+        return $query->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function speakers(PDO $db, int $eventId): array
+    {
+        $query = $db->prepare(<<<'SQL'
+            SELECT s.id, s.name, s.role, s.company, s.photo_url, s.photo_alt, s.bio,
+                COALESCE((
+                    SELECT json_agg(json_build_object('label', l.label, 'path', l.path, 'url', l.url) ORDER BY l.position, l.id)
+                    FROM events.speaker_link AS l
+                    WHERE l.speaker_id = s.id
+                ), '[]'::json) AS links
+            FROM events.speaker AS s
+            WHERE s.event_id = :event_id
+            ORDER BY s.position, s.id
+            SQL);
+        $query->execute(['event_id' => $eventId]);
+
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /** @return list<int> */
@@ -119,5 +155,28 @@ final readonly class Events
         return $past
             ? "(e.starts_at, e.id) < $tuple"
             : "(e.starts_at IS NULL OR (e.starts_at, e.id) > $tuple)";
+    }
+
+    /**
+     * @template T
+     * @param Closure(PDO): T $read
+     * @return T
+     */
+    private function readSnapshot(Closure $read): mixed
+    {
+        $db = $this->factory->create();
+        $db->beginTransaction();
+        try {
+            $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+            $result = $read($db);
+            $db->commit();
+
+            return $result;
+        } catch (Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
     }
 }

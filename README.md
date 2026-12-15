@@ -2,6 +2,8 @@
 
 HTTP API Самарского IT-сообщества на Yii 3 и PostgreSQL. Отдельное приложение Next.js находится в репозитории [SamaraITCommunity/website-front](https://github.com/SamaraITCommunity/website-front).
 
+Текущее состояние и план бэкенда — в [документе MVP](docs/backend-mvp.md).
+
 ## Локальный запуск
 
 Нужны Docker с Compose и Make.

@@ -44,8 +44,8 @@ final class EventView
                 'mapUrl' => $row['venue_map_url'],
                 'directions' => $row['venue_directions'],
             ],
-            'schedule' => [],
-            'speakers' => [],
+            'schedule' => array_map(self::scheduleItem(...), $row['schedule']),
+            'speakers' => array_map(self::speaker(...), $row['speakers']),
             'organizers' => [],
             'partners' => [],
             'faq' => [],
@@ -54,6 +54,40 @@ final class EventView
             'registration' => null,
             'speakerApplications' => ['status' => 'closed', 'deadlineAt' => null],
             'volunteerTasks' => [],
+        ];
+    }
+
+    private static function scheduleItem(array $row): array
+    {
+        return [
+            'id' => (string) $row['id'],
+            'startsAt' => self::date($row['starts_at']),
+            'endsAt' => self::date($row['ends_at']),
+            'title' => $row['title'],
+            'description' => $row['description'],
+            'track' => $row['track'],
+            'room' => $row['room'],
+            'speakerIds' => json_decode($row['speaker_ids'], true, 16, JSON_THROW_ON_ERROR),
+        ];
+    }
+
+    private static function speaker(array $row): array
+    {
+        $links = json_decode($row['links'], true, 16, JSON_THROW_ON_ERROR);
+
+        return [
+            'id' => (string) $row['id'],
+            'name' => $row['name'],
+            'role' => $row['role'],
+            'company' => $row['company'],
+            'photo' => $row['photo_url'] === null ? null : ['url' => $row['photo_url'], 'alt' => $row['photo_alt']],
+            'bio' => $row['bio'],
+            'links' => array_map(static fn(array $link): array => [
+                'label' => $link['label'],
+                'destination' => $link['url'] === null
+                    ? ['type' => 'internal', 'path' => $link['path']]
+                    : ['type' => 'external', 'url' => $link['url']],
+            ], $links),
         ];
     }
 
