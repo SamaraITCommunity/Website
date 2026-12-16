@@ -14,7 +14,7 @@ final class HomeCest
         $I->canSeeResponseCodeIs(200);
         $I->seeInSource('"heroEvent":');
         $I->seeInSource('"upcomingEvents":[');
-        $I->seeInSource('"openVolunteerTasks":[]');
+        $I->seeInSource('"openVolunteerTasks":[');
         $I->seeInSource('"projects":[{"id":"sitconf"');
     }
 }

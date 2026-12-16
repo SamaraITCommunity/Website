@@ -51,3 +51,4 @@ migrate: ## Применить миграции бэкенда
 	$(COMPOSE) exec app php yii identity:migrate
 	$(COMPOSE) exec app php yii profile:migrate
 	$(COMPOSE) exec app php yii events:migrate
+	$(COMPOSE) exec app php yii volunteer:migrate

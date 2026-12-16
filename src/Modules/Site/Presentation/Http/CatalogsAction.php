@@ -6,6 +6,7 @@ namespace App\Modules\Site\Presentation\Http;
 
 use App\Modules\Events\Application\EventFilters;
 use App\Modules\Events\Infrastructure\Events;
+use App\Modules\Volunteer\Infrastructure\Tasks;
 use App\Web\ApiProblem;
 use App\Web\ApiResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -15,7 +16,7 @@ final readonly class CatalogsAction
 {
     private const NAMES = ['eventTypes', 'eventFormats', 'organizers', 'skills', 'professions', 'volunteerTargets'];
 
-    public function __construct(private Events $events, private ApiResponse $responses) {}
+    public function __construct(private Events $events, private Tasks $tasks, private ApiResponse $responses) {}
 
     public function __invoke(ServerRequestInterface $request): ResponseInterface
     {
@@ -25,7 +26,9 @@ final readonly class CatalogsAction
                 'eventTypes' => $this->events->types(),
                 'eventFormats' => self::options(EventFilters::FORMATS),
                 'organizers' => self::options(EventFilters::ORGANIZERS),
-                'skills', 'professions', 'volunteerTargets' => [],
+                'skills' => $this->tasks->skills(),
+                'volunteerTargets' => $this->tasks->targets(),
+                'professions' => [],
             };
         }
 

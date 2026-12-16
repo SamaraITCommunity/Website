@@ -8,6 +8,7 @@ use App\Modules\Profile\Presentation\Http\AccountAction;
 use App\Modules\Site\Presentation\Http\AboutAction;
 use App\Modules\Site\Presentation\Http\CatalogsAction;
 use App\Modules\Site\Presentation\Http\HomeAction;
+use App\Modules\Volunteer\Presentation\Http\TasksAction;
 use App\Web\HealthAction;
 use Yiisoft\Router\Group;
 use Yiisoft\Router\Route;
@@ -21,6 +22,8 @@ return [
             Route::get('/home')->action(HomeAction::class)->name('home'),
             Route::get('/about')->action(AboutAction::class)->name('about'),
             Route::get('/catalogs')->action(CatalogsAction::class)->name('catalogs'),
+            Route::get('/volunteer/tasks')->action([TasksAction::class, 'index'])->name('volunteer.tasks'),
+            Route::get('/volunteer/tasks/{id}')->action([TasksAction::class, 'detail'])->name('volunteer.task'),
             Route::get('/auth/csrf')->action([AuthAction::class, 'csrf'])->name('auth.csrf'),
             Route::post('/auth/register')->action([AuthAction::class, 'register'])->name('auth.register'),
             Route::post('/auth/email/resend')->action([AuthAction::class, 'resend'])->name('auth.email.resend'),

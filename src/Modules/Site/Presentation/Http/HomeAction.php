@@ -6,6 +6,8 @@ namespace App\Modules\Site\Presentation\Http;
 
 use App\Modules\Events\Infrastructure\Events;
 use App\Modules\Events\Presentation\Http\EventView;
+use App\Modules\Volunteer\Infrastructure\Tasks;
+use App\Modules\Volunteer\Presentation\Http\TaskView;
 use App\Web\ApiResponse;
 use Psr\Http\Message\ResponseInterface;
 
@@ -35,7 +37,7 @@ final readonly class HomeAction
         ],
     ];
 
-    public function __construct(private Events $events, private ApiResponse $responses) {}
+    public function __construct(private Events $events, private Tasks $tasks, private ApiResponse $responses) {}
 
     public function __invoke(): ResponseInterface
     {
@@ -44,7 +46,7 @@ final readonly class HomeAction
         return $this->responses->json([
             'heroEvent' => $events['hero'] === null ? null : EventView::card($events['hero']),
             'upcomingEvents' => array_map(EventView::card(...), $events['upcoming']),
-            'openVolunteerTasks' => [],
+            'openVolunteerTasks' => array_map(TaskView::card(...), $this->tasks->open([], 3)),
             'projects' => self::PROJECTS,
         ]);
     }

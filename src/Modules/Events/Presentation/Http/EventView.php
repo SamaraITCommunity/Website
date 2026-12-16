@@ -33,7 +33,7 @@ final class EventView
         ];
     }
 
-    public static function detail(array $row): array
+    public static function detail(array $row, array $volunteerTasks): array
     {
         return [
             ...self::card($row),
@@ -45,11 +45,11 @@ final class EventView
                 'directions' => $row['venue_directions'],
             ],
             'schedule' => array_map(self::scheduleItem(...), $row['schedule']),
-            'speakers' => array_map(self::speaker(...), $row['speakers']),
-            'organizers' => [],
-            'partners' => [],
-            'faq' => [],
-            'materials' => [],
+            'speakers' => array_map(self::person(...), $row['speakers']),
+            'organizers' => array_map(self::person(...), $row['organizers']),
+            'partners' => array_map(self::partner(...), $row['partners']),
+            'faq' => $row['faq'],
+            'materials' => $row['materials'],
             'chatUrl' => $row['chat_url'],
             'registration' => $row['timepad_event_id'] === null ? null : [
                 'provider' => 'timepad',
@@ -58,7 +58,7 @@ final class EventView
                 'fallbackUrl' => $row['timepad_fallback_url'],
             ],
             'speakerApplications' => ['status' => 'closed', 'deadlineAt' => null],
-            'volunteerTasks' => [],
+            'volunteerTasks' => $volunteerTasks,
         ];
     }
 
@@ -76,7 +76,7 @@ final class EventView
         ];
     }
 
-    private static function speaker(array $row): array
+    private static function person(array $row): array
     {
         $links = json_decode($row['links'], true, 16, JSON_THROW_ON_ERROR);
 
@@ -93,6 +93,17 @@ final class EventView
                     ? ['type' => 'internal', 'path' => $link['path']]
                     : ['type' => 'external', 'url' => $link['url']],
             ], $links),
+        ];
+    }
+
+    private static function partner(array $row): array
+    {
+        return [
+            'id' => (string) $row['id'],
+            'name' => $row['name'],
+            'logo' => $row['logo_url'] === null ? null : ['url' => $row['logo_url'], 'alt' => $row['logo_alt']],
+            'level' => $row['level'],
+            'url' => $row['url'],
         ];
     }
 

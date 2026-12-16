@@ -140,6 +140,13 @@ final readonly class Events
             $id = (int) $event['id'];
             $event['schedule'] = $this->schedule($db, $id);
             $event['speakers'] = $this->speakers($db, $id);
+            $event['organizers'] = $this->organizers($db, $id);
+            $event['partners'] = $this->eventRows($db, $id, 'SELECT id, name, logo_url, logo_alt, level, url'
+                . ' FROM events.partner WHERE event_id = :event_id ORDER BY position, id');
+            $event['faq'] = $this->eventRows($db, $id, 'SELECT question, answer'
+                . ' FROM events.faq_item WHERE event_id = :event_id ORDER BY position, id');
+            $event['materials'] = $this->eventRows($db, $id, 'SELECT type, title, url'
+                . ' FROM events.material WHERE event_id = :event_id ORDER BY position, id');
 
             return $event;
         });
@@ -181,7 +188,7 @@ final readonly class Events
 
     private function schedule(PDO $db, int $eventId): array
     {
-        $query = $db->prepare(<<<'SQL'
+        return $this->eventRows($db, $eventId, <<<'SQL'
             SELECT s.id, s.starts_at, s.ends_at, s.title, s.description, s.track, s.room,
                 COALESCE((
                     SELECT json_agg(a.speaker_id::text ORDER BY a.position, a.speaker_id)
@@ -192,14 +199,11 @@ final readonly class Events
             WHERE s.event_id = :event_id
             ORDER BY s.starts_at, s.id
             SQL);
-        $query->execute(['event_id' => $eventId]);
-
-        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function speakers(PDO $db, int $eventId): array
     {
-        $query = $db->prepare(<<<'SQL'
+        return $this->eventRows($db, $eventId, <<<'SQL'
             SELECT s.id, s.name, s.role, s.company, s.photo_url, s.photo_alt, s.bio,
                 COALESCE((
                     SELECT json_agg(json_build_object('label', l.label, 'path', l.path, 'url', l.url) ORDER BY l.position, l.id)
@@ -210,8 +214,27 @@ final readonly class Events
             WHERE s.event_id = :event_id
             ORDER BY s.position, s.id
             SQL);
-        $query->execute(['event_id' => $eventId]);
+    }
 
+    private function organizers(PDO $db, int $eventId): array
+    {
+        return $this->eventRows($db, $eventId, <<<'SQL'
+            SELECT o.id, o.name, o.role, o.company, o.photo_url, o.photo_alt, o.bio,
+                COALESCE((
+                    SELECT json_agg(json_build_object('label', l.label, 'path', l.path, 'url', l.url) ORDER BY l.position, l.id)
+                    FROM events.organizer_link AS l
+                    WHERE l.organizer_id = o.id
+                ), '[]'::json) AS links
+            FROM events.organizer AS o
+            WHERE o.event_id = :event_id
+            ORDER BY o.position, o.id
+            SQL);
+    }
+
+    private function eventRows(PDO $db, int $eventId, string $sql): array
+    {
+        $query = $db->prepare($sql);
+        $query->execute(['event_id' => $eventId]);
         return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 

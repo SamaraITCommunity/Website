@@ -9,6 +9,8 @@ use App\Modules\Events\Application\EventCursor;
 use App\Modules\Events\Application\EventFilters;
 use App\Modules\Events\Application\EventListFilters;
 use App\Modules\Events\Infrastructure\Events;
+use App\Modules\Volunteer\Infrastructure\Tasks;
+use App\Modules\Volunteer\Presentation\Http\TaskView;
 use App\Web\ApiProblem;
 use App\Web\ApiResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -19,6 +21,7 @@ final readonly class EventsAction
 {
     public function __construct(
         private Events $events,
+        private Tasks $tasks,
         private ApiResponse $responses,
         private CurrentRoute $route,
     ) {}
@@ -56,7 +59,8 @@ final readonly class EventsAction
         if (strlen($slug) <= 120 && preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) === 1) {
             $event = $this->events->findPublishedBySlug($slug);
             if ($event !== null) {
-                return $this->responses->json(EventView::detail($event));
+                $tasks = $this->tasks->open(['eventId' => (string) $event['id']], 100);
+                return $this->responses->json(EventView::detail($event, array_map(TaskView::card(...), $tasks)));
             }
         }
 
