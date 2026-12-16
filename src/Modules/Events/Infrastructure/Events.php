@@ -34,6 +34,14 @@ final readonly class Events
 
     public function __construct(private ConnectionFactory $factory) {}
 
+    /** @return list<array{id: string, label: string}> */
+    public function types(): array
+    {
+        return $this->factory->create()
+            ->query('SELECT id, label FROM events.event_type ORDER BY id')
+            ->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     /** @return array{rows: list<array<string, mixed>>, availableYears: list<int>} */
     public function list(EventListFilters $filters, ?EventCursor $cursor): array
     {

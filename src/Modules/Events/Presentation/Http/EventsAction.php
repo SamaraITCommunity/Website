@@ -105,8 +105,8 @@ final readonly class EventsAction
 
         return new EventFilters(
             $type,
-            $this->option($input, 'format', ['online', 'offline']),
-            $this->option($input, 'organizer', ['sitc', 'partner']),
+            $this->option($input, 'format', array_keys(EventFilters::FORMATS)),
+            $this->option($input, 'organizer', array_keys(EventFilters::ORGANIZERS)),
         );
     }
 
