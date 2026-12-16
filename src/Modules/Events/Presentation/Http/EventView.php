@@ -51,7 +51,12 @@ final class EventView
             'faq' => [],
             'materials' => [],
             'chatUrl' => $row['chat_url'],
-            'registration' => null,
+            'registration' => $row['timepad_event_id'] === null ? null : [
+                'provider' => 'timepad',
+                'status' => $row['timepad_registration_status'],
+                'timepadEventId' => $row['timepad_event_id'],
+                'fallbackUrl' => $row['timepad_fallback_url'],
+            ],
             'speakerApplications' => ['status' => 'closed', 'deadlineAt' => null],
             'volunteerTasks' => [],
         ];
