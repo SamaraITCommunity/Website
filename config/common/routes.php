@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Events\Presentation\Http\EventsAction;
 use App\Modules\Identity\Presentation\Http\AuthAction;
 use App\Modules\Profile\Presentation\Http\AccountAction;
+use App\Modules\Site\Presentation\Http\HomeAction;
 use App\Web\HealthAction;
 use Yiisoft\Router\Group;
 use Yiisoft\Router\Route;
@@ -15,6 +16,7 @@ return [
             Route::get('/health')
                 ->action(HealthAction::class)
                 ->name('health'),
+            Route::get('/home')->action(HomeAction::class)->name('home'),
             Route::get('/auth/csrf')->action([AuthAction::class, 'csrf'])->name('auth.csrf'),
             Route::post('/auth/register')->action([AuthAction::class, 'register'])->name('auth.register'),
             Route::post('/auth/email/resend')->action([AuthAction::class, 'resend'])->name('auth.email.resend'),

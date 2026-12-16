@@ -29,6 +29,7 @@ final readonly class Events
 
     private const EVENT_SOURCE = ' FROM events.event AS e JOIN events.event_type AS t ON t.id = e.type_id';
     private const PUBLISHED = 'e.published_at <= CURRENT_TIMESTAMP';
+    private const UPCOMING = '(e.starts_at IS NULL OR COALESCE(e.ends_at, e.starts_at) > CURRENT_TIMESTAMP)';
     private const SAMARA_YEAR = "EXTRACT(YEAR FROM e.starts_at AT TIME ZONE '" . CalendarMonth::TIMEZONE . "')::integer";
 
     public function __construct(private ConnectionFactory $factory) {}
@@ -40,7 +41,7 @@ final readonly class Events
         [$where, $params] = $this->publishedFilters($filters->event);
         $where[] = $past
             ? 'COALESCE(e.ends_at, e.starts_at) <= CURRENT_TIMESTAMP'
-            : '(e.starts_at IS NULL OR COALESCE(e.ends_at, e.starts_at) > CURRENT_TIMESTAMP)';
+            : self::UPCOMING;
 
         return $this->readSnapshot(function (PDO $db) use ($filters, $cursor, $past, $where, $params): array {
             $years = $past ? $this->availableYears($db, $where, $params) : [];
@@ -111,6 +112,40 @@ final readonly class Events
 
             return $event;
         });
+    }
+
+    /** @return array{hero: array<string, mixed>|null, upcoming: list<array<string, mixed>>} */
+    public function home(): array
+    {
+        return $this->readSnapshot(static function (PDO $db): array {
+            $hero = $db->query(
+                'SELECT ' . self::CARD_COLUMNS . self::EVENT_SOURCE
+                . ' JOIN events.home_hero AS h ON h.event_id = e.id WHERE ' . self::PUBLISHED,
+            )->fetch(PDO::FETCH_ASSOC);
+            $upcoming = $db->query(
+                'SELECT ' . self::CARD_COLUMNS . self::EVENT_SOURCE
+                . ' WHERE ' . self::PUBLISHED . ' AND ' . self::UPCOMING
+                . ' ORDER BY e.starts_at ASC NULLS LAST, e.id ASC LIMIT 3',
+            )->fetchAll(PDO::FETCH_ASSOC);
+
+            return ['hero' => $hero === false ? null : $hero, 'upcoming' => $upcoming];
+        });
+    }
+
+    public function setHomeHero(?string $slug): bool
+    {
+        $db = $this->factory->create();
+        if ($slug === null) {
+            $db->exec('UPDATE events.home_hero SET event_id = NULL');
+            return true;
+        }
+
+        $query = $db->prepare(
+            'UPDATE events.home_hero SET event_id = e.id FROM events.event AS e WHERE e.slug = :slug',
+        );
+        $query->execute(['slug' => $slug]);
+
+        return $query->rowCount() === 1;
     }
 
     private function schedule(PDO $db, int $eventId): array
