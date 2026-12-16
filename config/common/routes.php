@@ -8,6 +8,7 @@ use App\Modules\Profile\Presentation\Http\AccountAction;
 use App\Modules\Site\Presentation\Http\AboutAction;
 use App\Modules\Site\Presentation\Http\CatalogsAction;
 use App\Modules\Site\Presentation\Http\HomeAction;
+use App\Modules\Volunteer\Presentation\Http\ApplicationsAction;
 use App\Modules\Volunteer\Presentation\Http\TasksAction;
 use App\Web\HealthAction;
 use Yiisoft\Router\Group;
@@ -24,6 +25,7 @@ return [
             Route::get('/catalogs')->action(CatalogsAction::class)->name('catalogs'),
             Route::get('/volunteer/tasks')->action([TasksAction::class, 'index'])->name('volunteer.tasks'),
             Route::get('/volunteer/tasks/{id}')->action([TasksAction::class, 'detail'])->name('volunteer.task'),
+            Route::post('/volunteer/tasks/{id}/applications')->action([ApplicationsAction::class, 'submit'])->name('volunteer.apply'),
             Route::get('/auth/csrf')->action([AuthAction::class, 'csrf'])->name('auth.csrf'),
             Route::post('/auth/register')->action([AuthAction::class, 'register'])->name('auth.register'),
             Route::post('/auth/email/resend')->action([AuthAction::class, 'resend'])->name('auth.email.resend'),
@@ -33,6 +35,8 @@ return [
             Route::post('/auth/logout')->action([AuthAction::class, 'logout'])->name('auth.logout'),
             Route::get('/me')->action([AccountAction::class, 'me'])->name('account.me'),
             Route::get('/me/access')->action([AccountAction::class, 'access'])->name('account.access'),
+            Route::get('/me/applications')->action([ApplicationsAction::class, 'index'])->name('account.applications'),
+            Route::post('/me/applications/{id}/withdraw')->action([ApplicationsAction::class, 'withdraw'])->name('account.applications.withdraw'),
             Route::patch('/me/profile')->action([AccountAction::class, 'update'])->name('account.profile.update'),
             Route::get('/events')->action([EventsAction::class, 'index'])->name('events.index'),
             Route::get('/events/calendar')->action([EventsAction::class, 'calendar'])->name('events.calendar'),

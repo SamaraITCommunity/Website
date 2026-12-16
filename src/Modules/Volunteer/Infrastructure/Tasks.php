@@ -11,11 +11,13 @@ final readonly class Tasks
 {
     private const SOURCE = ' FROM volunteer.task t
         LEFT JOIN events.event e ON e.id = t.event_id
-        LEFT JOIN volunteer.project p ON p.id = t.project_id';
+        LEFT JOIN volunteer.project p ON p.id = t.project_id
+        CROSS JOIN LATERAL (SELECT GREATEST(0, t.capacity - count(*)) AS remaining_slots
+            FROM volunteer.application a WHERE a.task_id = t.id AND a.status = \'approved\') AS availability';
     private const PUBLIC = 't.published_at <= CURRENT_TIMESTAMP
         AND (t.event_id IS NULL OR e.published_at <= CURRENT_TIMESTAMP)';
-    private const OPEN = 't.accepting AND t.capacity > 0 AND t.deadline_at > CURRENT_TIMESTAMP';
-    private const CARD = 't.id, t.title, t.summary, t.format, t.deadline_at, t.estimated_minutes, t.capacity,
+    private const OPEN = 't.accepting AND availability.remaining_slots > 0 AND t.deadline_at > CURRENT_TIMESTAMP';
+    private const CARD = 't.id, t.title, t.summary, t.format, t.deadline_at, t.estimated_minutes, availability.remaining_slots,
         e.id AS event_id, e.slug AS event_slug, e.title AS event_title, e.starts_at AS event_start,
         p.id AS project_id, p.title AS project_title,
         COALESCE(COALESCE(e.ends_at, e.starts_at) <= CURRENT_TIMESTAMP, false) AS event_past,
