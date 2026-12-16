@@ -29,6 +29,11 @@ final readonly class Events
 
     private const EVENT_SOURCE = ' FROM events.event AS e JOIN events.event_type AS t ON t.id = e.type_id';
     private const PUBLISHED = 'e.published_at <= CURRENT_TIMESTAMP';
+    private const PUBLICATION_COLUMNS = "slug, published_at, CASE
+        WHEN published_at IS NULL THEN 'draft'
+        WHEN published_at > clock_timestamp() THEN 'scheduled'
+        ELSE 'published'
+        END AS status";
     private const UPCOMING = '(e.starts_at IS NULL OR COALESCE(e.ends_at, e.starts_at) > CURRENT_TIMESTAMP)';
     private const SAMARA_YEAR = "EXTRACT(YEAR FROM e.starts_at AT TIME ZONE '" . CalendarMonth::TIMEZONE . "')::integer";
 
@@ -40,6 +45,23 @@ final readonly class Events
         return $this->factory->create()
             ->query('SELECT id, label FROM events.event_type ORDER BY id')
             ->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** @return array{slug: string, published_at: string|null, status: string}|null */
+    public function publication(string $slug, ?bool $publish = null): ?array
+    {
+        $sql = match ($publish) {
+            null => 'SELECT ' . self::PUBLICATION_COLUMNS . ' FROM events.event WHERE slug = :slug',
+            true => 'UPDATE events.event SET published_at = LEAST(published_at, clock_timestamp())'
+                . ' WHERE slug = :slug RETURNING ' . self::PUBLICATION_COLUMNS,
+            false => 'UPDATE events.event SET published_at = NULL'
+                . ' WHERE slug = :slug RETURNING ' . self::PUBLICATION_COLUMNS,
+        };
+        $query = $this->factory->create()->prepare($sql);
+        $query->execute(['slug' => $slug]);
+        $publication = $query->fetch(PDO::FETCH_ASSOC);
+
+        return $publication === false ? null : $publication;
     }
 
     /** @return array{rows: list<array<string, mixed>>, availableYears: list<int>} */
