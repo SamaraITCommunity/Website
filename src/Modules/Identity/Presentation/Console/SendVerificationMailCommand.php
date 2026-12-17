@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Presentation\Console;
 
-use App\Environment;
 use App\Modules\Identity\Infrastructure\VerificationMail;
+use App\Shared\Mail\MailSettings;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -23,20 +23,14 @@ final class SendVerificationMailCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $dsn = getenv('MAILER_DSN');
-        $sender = getenv('MAIL_FROM');
-        $url = getenv('FRONTEND_URL');
-        if (!$dsn || !$sender || filter_var($sender, FILTER_VALIDATE_EMAIL) === false || !$url
-            || filter_var($url, FILTER_VALIDATE_URL) === false
-            || !in_array(parse_url($url, PHP_URL_SCHEME), Environment::isProd() ? ['https'] : ['http', 'https'], true)
-            || parse_url($url, PHP_URL_QUERY) !== null || parse_url($url, PHP_URL_FRAGMENT) !== null
-            || parse_url($url, PHP_URL_USER) !== null) {
+        $settings = MailSettings::fromEnvironment();
+        if ($settings === null) {
             $output->writeln('<error>Configure MAILER_DSN, MAIL_FROM and FRONTEND_URL.</error>');
             return Command::INVALID;
         }
 
         try {
-            $result = $this->mail->deliver(Transport::fromDsn($dsn), $sender, $url);
+            $result = $this->mail->deliver(Transport::fromDsn($settings->dsn), $settings->sender, $settings->frontendUrl);
         } catch (Throwable) {
             $output->writeln('<error>Verification mail delivery failed.</error>');
             return Command::FAILURE;
