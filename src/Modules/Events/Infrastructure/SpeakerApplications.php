@@ -6,6 +6,7 @@ namespace App\Modules\Events\Infrastructure;
 
 use App\Shared\Database\ConnectionFactory;
 use PDO;
+use Throwable;
 
 final readonly class SpeakerApplications
 {
@@ -55,6 +56,51 @@ final readonly class SpeakerApplications
         $query = $this->factory->create()->prepare('SELECT id FROM events.speaker_application WHERE account_id = :account AND id = :id');
         $query->execute(['account' => $account, 'id' => $id]);
         return $query->fetchColumn() !== false;
+    }
+
+    public function assignEvent(int $id, string $slug): string
+    {
+        $db = $this->factory->create();
+        $db->beginTransaction();
+        try {
+            $result = $this->assignPublishedEvent($db, $id, $slug);
+            $db->commit();
+            return $result;
+        } catch (Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    private function assignPublishedEvent(PDO $db, int $id, string $slug): string
+    {
+        $event = $db->prepare("SELECT id FROM events.event WHERE slug = :slug AND organizer = 'sitc'
+            AND published_at <= statement_timestamp() FOR SHARE");
+        $event->execute(['slug' => $slug]);
+        $eventId = $event->fetchColumn();
+        if ($eventId === false) {
+            return 'event_unavailable';
+        }
+
+        $application = $db->prepare('SELECT target_event_id, assigned_event_id FROM events.speaker_application WHERE id = :id FOR UPDATE');
+        $application->execute(['id' => $id]);
+        $row = $application->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) {
+            return 'not_found';
+        }
+        if ($row['target_event_id'] !== null) {
+            return 'not_talk_bank';
+        }
+        if ($row['assigned_event_id'] === $eventId) {
+            return 'already_assigned';
+        }
+
+        $update = $db->prepare('UPDATE events.speaker_application SET assigned_event_id = :event, updated_at = clock_timestamp() WHERE id = :id');
+        $update->execute(['event' => $eventId, 'id' => $id]);
+
+        return 'assigned';
     }
 
     public function list(int $account, int $limit, ?int $cursorId): ?array

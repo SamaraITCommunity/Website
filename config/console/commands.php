@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'applications:pending' => \App\Modules\Applications\Presentation\Console\PendingCommand::class,
     'applications:decide' => \App\Modules\Applications\Presentation\Console\DecideCommand::class,
+    'applications:assign-event' => \App\Modules\Applications\Presentation\Console\AssignEventCommand::class,
     'applications:send-decision-mail' => \App\Modules\Applications\Presentation\Console\SendDecisionMailCommand::class,
     'events:migrate' => \App\Modules\Events\Presentation\Console\MigrateCommand::class,
     'events:home-hero' => \App\Modules\Events\Presentation\Console\HomeHeroCommand::class,
