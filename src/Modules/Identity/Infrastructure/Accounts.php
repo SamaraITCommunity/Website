@@ -21,7 +21,7 @@ final readonly class Accounts
     public function findById(int $id): ?array
     {
         $query = $this->factory->create()->prepare(
-            'SELECT id, email, display_name, access_role, is_active, email_verified_at FROM identity.account WHERE id = :id',
+            'SELECT id, email, display_name, access_role, is_active, email_verified_at, auth_version FROM identity.account WHERE id = :id',
         );
         $query->execute(['id' => $id]);
         return $query->fetch(PDO::FETCH_ASSOC) ?: null;

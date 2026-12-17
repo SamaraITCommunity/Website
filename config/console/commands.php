@@ -17,4 +17,5 @@ return [
     'identity:migrate' => \App\Modules\Identity\Presentation\Console\MigrateCommand::class,
     'identity:seed-test-accounts' => \App\Modules\Identity\Presentation\Console\SeedTestAccountsCommand::class,
     'identity:send-verification-mail' => \App\Modules\Identity\Presentation\Console\SendVerificationMailCommand::class,
+    'identity:send-password-reset-mail' => \App\Modules\Identity\Presentation\Console\SendPasswordResetMailCommand::class,
 ];

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Events\Presentation\Http\EventsAction;
 use App\Modules\Events\Presentation\Http\SpeakerApplicationsAction;
 use App\Modules\Identity\Presentation\Http\AuthAction;
+use App\Modules\Identity\Presentation\Http\PasswordAction;
 use App\Modules\Profile\Presentation\Http\AccountAction;
 use App\Modules\Site\Presentation\Http\AboutAction;
 use App\Modules\Site\Presentation\Http\CatalogsAction;
@@ -36,8 +37,11 @@ return [
             Route::post('/auth/email/verify')->action([AuthAction::class, 'verify'])->name('auth.email.verify'),
             Route::post('/auth/login')->action([AuthAction::class, 'login'])->name('auth.login'),
             Route::post('/auth/logout')->action([AuthAction::class, 'logout'])->name('auth.logout'),
+            Route::post('/auth/password/forgot')->action([PasswordAction::class, 'forgot'])->name('auth.password.forgot'),
+            Route::post('/auth/password/reset')->action([PasswordAction::class, 'reset'])->name('auth.password.reset'),
             Route::get('/me')->action([AccountAction::class, 'me'])->name('account.me'),
             Route::get('/me/access')->action([AccountAction::class, 'access'])->name('account.access'),
+            Route::post('/me/password/change-request')->action([PasswordAction::class, 'changeRequest'])->name('account.password.request'),
             Route::get('/me/applications')->action([ApplicationsAction::class, 'index'])->name('account.applications'),
             Route::post('/me/applications/{id}/withdraw')->action([ApplicationsAction::class, 'withdraw'])->name('account.applications.withdraw'),
             Route::patch('/me/profile')->action([AccountAction::class, 'update'])->name('account.profile.update'),

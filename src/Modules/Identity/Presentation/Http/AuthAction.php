@@ -96,7 +96,7 @@ final readonly class AuthAction
             throw new ApiProblem(409, $result, 'Срок ссылки истёк или она уже использована.');
         }
 
-        $this->auth->signIn($result['id']);
+        $this->auth->signIn($result['id'], $result['version']);
         $this->session->remove(self::REGISTRATION_KEY);
         $account = $this->currentAccount->requirePermission();
 
@@ -172,9 +172,7 @@ final readonly class AuthAction
         if ($email === null) {
             $errors['email'] = ['Введите корректный адрес электронной почты.'];
         }
-        $minimumLength = $register ? 8 : 1;
-        if (!is_string($password) || strlen($password) > 512 || str_contains($password, "\0")
-            || mb_strlen($password) < $minimumLength || mb_strlen($password) > 128) {
+        if (!Authentication::validPassword($password, $register ? 8 : 1)) {
             $errors['password'] = [$register ? 'Пароль должен содержать от 8 до 128 символов.' : 'Введите пароль.'];
         }
         if ($errors !== []) {

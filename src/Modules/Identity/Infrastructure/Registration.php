@@ -72,13 +72,13 @@ final readonly class Registration
         }
     }
 
-    /** @return array{id: int, returnTo: ?string}|string */
+    /** @return array{id: int, version: int, returnTo: ?string}|string */
     public function verify(string $token): array|string
     {
         return $this->transaction(function (PDO $db) use ($token): array|string {
             $hash = hash('sha256', $token);
             $query = $db->prepare(
-                'SELECT account.id, account.registration_return_to, account.email_verified_at, account.is_active
+                'SELECT account.id, account.registration_return_to, account.email_verified_at, account.is_active, account.auth_version
                  FROM identity.email_verification AS verification
                  JOIN identity.account AS account ON account.id = verification.account_id
                  WHERE verification.token_hash = :hash FOR UPDATE OF account',
@@ -105,7 +105,7 @@ final readonly class Registration
                 'UPDATE identity.account SET email_verified_at = now(), registration_return_to = NULL WHERE id = :id',
             );
             $activate->execute(['id' => $account['id']]);
-            return ['id' => (int) $account['id'], 'returnTo' => $account['registration_return_to']];
+            return ['id' => (int) $account['id'], 'version' => (int) $account['auth_version'], 'returnTo' => $account['registration_return_to']];
         });
     }
 

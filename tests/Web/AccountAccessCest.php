@@ -37,5 +37,9 @@ final class AccountAccessCest
         $I->sendAjaxPostRequest('/api/v1/auth/logout');
         $I->canSeeResponseCodeIs(403);
         $I->seeInSource('"code":"CSRF_INVALID"');
+
+        $I->sendAjaxPostRequest('/api/v1/auth/password/reset');
+        $I->canSeeResponseCodeIs(403);
+        $I->seeInSource('"code":"CSRF_INVALID"');
     }
 }
