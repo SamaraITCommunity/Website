@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Events\Presentation\Http\EventsAction;
 use App\Modules\Events\Presentation\Http\SpeakerApplicationsAction;
 use App\Modules\Identity\Presentation\Http\AuthAction;
+use App\Modules\Identity\Presentation\Http\EmailChangeAction;
 use App\Modules\Identity\Presentation\Http\PasswordAction;
 use App\Modules\Profile\Presentation\Http\AccountAction;
 use App\Modules\Profile\Presentation\Http\AvatarAction;
@@ -42,6 +43,8 @@ return [
             Route::post('/auth/password/reset')->action([PasswordAction::class, 'reset'])->name('auth.password.reset'),
             Route::get('/me')->action([AccountAction::class, 'me'])->name('account.me'),
             Route::get('/me/access')->action([AccountAction::class, 'access'])->name('account.access'),
+            Route::post('/me/email-change')->action([EmailChangeAction::class, 'request'])->name('account.email-change.request'),
+            Route::post('/me/email-change/confirm')->action([EmailChangeAction::class, 'confirm'])->name('account.email-change.confirm'),
             Route::post('/me/password/change-request')->action([PasswordAction::class, 'changeRequest'])->name('account.password.request'),
             Route::get('/me/applications')->action([ApplicationsAction::class, 'index'])->name('account.applications'),
             Route::post('/me/applications/{id}/withdraw')->action([ApplicationsAction::class, 'withdraw'])->name('account.applications.withdraw'),
