@@ -53,7 +53,12 @@ final readonly class AccountAction
             throw ApiProblem::validation(['fullName' => ['Укажите имя и фамилию.']]);
         }
 
-        return $this->responses->json($this->profiles->update($id, $displayName, $fields));
+        $updated = $this->profiles->update($id, $displayName, $fields);
+        if ($updated === null) {
+            throw ApiProblem::validation(['professionId' => ['Выберите профессию из справочника.']]);
+        }
+
+        return $this->responses->json($updated);
     }
 
     private function validate(array $input): array
@@ -84,7 +89,16 @@ final readonly class AccountAction
                 continue;
             }
 
-            if ($field === 'professionId' || $field === 'avatarId') {
+            if ($field === 'professionId') {
+                if ($value === null || (is_string($value) && strlen($value) <= 64 && preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $value) === 1)) {
+                    $fields[$field] = $value;
+                } else {
+                    $errors[$field] = ['Выберите профессию из справочника.'];
+                }
+                continue;
+            }
+
+            if ($field === 'avatarId') {
                 if ($value !== null) {
                     $errors[$field] = ['Выбранное значение недоступно.'];
                 }
