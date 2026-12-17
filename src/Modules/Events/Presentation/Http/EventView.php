@@ -57,7 +57,10 @@ final class EventView
                 'timepadEventId' => $row['timepad_event_id'],
                 'fallbackUrl' => $row['timepad_fallback_url'],
             ],
-            'speakerApplications' => ['status' => 'closed', 'deadlineAt' => null],
+            'speakerApplications' => [
+                'status' => $row['speaker_call_available'] ? 'open' : 'closed',
+                'deadlineAt' => self::date($row['speaker_call_deadline']),
+            ],
             'volunteerTasks' => $volunteerTasks,
         ];
     }
@@ -107,7 +110,7 @@ final class EventView
         ];
     }
 
-    private static function date(?string $date): ?string
+    public static function date(?string $date): ?string
     {
         return $date === null ? null
             : (new DateTimeImmutable($date))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.uP');

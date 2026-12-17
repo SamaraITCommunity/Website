@@ -17,6 +17,10 @@ final class AccountAccessCest
         $I->amOnPage('/api/v1/me/access');
         $I->canSeeResponseCodeIs(401);
         $I->seeInSource('"code":"AUTH_REQUIRED"');
+
+        $I->amOnPage('/api/v1/me/applications?type=speaker');
+        $I->canSeeResponseCodeIs(401);
+        $I->seeInSource('"code":"AUTH_REQUIRED"');
     }
 
     public function sessionMutationsRequireCsrf(WebTester $I): void

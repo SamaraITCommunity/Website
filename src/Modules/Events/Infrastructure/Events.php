@@ -129,6 +129,7 @@ final readonly class Events
                 'SELECT ' . self::CARD_COLUMNS
                 . ', e.description, e.venue_name, e.venue_address, e.venue_map_url, e.venue_directions, e.chat_url'
                 . ', e.timepad_event_id, e.timepad_fallback_url, e.timepad_registration_status'
+                . ', e.speaker_call_deadline, (' . SpeakerApplications::OPEN . ') AS speaker_call_available'
                 . self::EVENT_SOURCE . ' WHERE ' . self::PUBLISHED . ' AND e.slug = :slug',
             );
             $query->execute(['slug' => $slug]);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Volunteer\Presentation\Http;
 
+use App\Modules\Events\Infrastructure\SpeakerApplications;
+use App\Modules\Events\Presentation\Http\SpeakerApplicationView;
 use App\Modules\Identity\Presentation\Http\CurrentAccount;
 use App\Modules\Volunteer\Infrastructure\Applications;
 use App\Web\ApiProblem;
@@ -17,6 +19,7 @@ final readonly class ApplicationsAction
 {
     public function __construct(
         private Applications $applications,
+        private SpeakerApplications $speakerApplications,
         private CurrentAccount $accounts,
         private ApiResponse $responses,
         private CurrentRoute $route,
@@ -54,16 +57,18 @@ final readonly class ApplicationsAction
         if ($limit === false) {
             throw ApiProblem::validation(['limit' => ['Укажите целое число от 1 до 100.']]);
         }
-        $cursorId = isset($input['cursor']) ? self::id($input['cursor']) : null;
-        if (isset($input['cursor']) && ($cursorId === null || $type === 'speaker')) {
+        $cursorId = isset($input['cursor']) ? self::id($input['cursor'], $type) : null;
+        if (isset($input['cursor']) && $cursorId === null) {
             throw ApiProblem::validation(['cursor' => ['Некорректный курсор.']]);
         }
 
-        $rows = $type === 'speaker' ? [] : $this->applications->list((int) $account['id'], $limit + 1, $cursorId);
+        $source = $type === 'speaker' ? $this->speakerApplications : $this->applications;
+        $rows = $source->list((int) $account['id'], $limit + 1, $cursorId);
         if ($rows === null) {
             throw ApiProblem::validation(['cursor' => ['Некорректный курсор.']]);
         }
-        $items = array_map(self::view(...), array_slice($rows, 0, $limit));
+        $view = $type === 'speaker' ? SpeakerApplicationView::application(...) : self::view(...);
+        $items = array_map($view, array_slice($rows, 0, $limit));
 
         return $this->responses->json(['items' => $items, 'nextCursor' => count($rows) > $limit ? $items[$limit - 1]['id'] : null]);
     }
@@ -71,7 +76,12 @@ final readonly class ApplicationsAction
     public function withdraw(): ResponseInterface
     {
         $account = $this->accounts->requirePermission();
-        $id = self::id($this->route->getArgument('id'));
+        $rawId = $this->route->getArgument('id');
+        $speakerId = self::id($rawId, 'speaker');
+        if ($speakerId !== null && $this->speakerApplications->belongsTo((int) $account['id'], $speakerId)) {
+            throw new ApiProblem(409, 'APPLICATION_NOT_WITHDRAWABLE', 'Заявку спикера нельзя отозвать.');
+        }
+        $id = self::id($rawId, 'volunteer');
         $result = $id === null ? 'NOT_FOUND' : $this->applications->withdraw((int) $account['id'], $id);
         if (is_array($result)) {
             return $this->responses->json(self::view($result));
@@ -123,9 +133,9 @@ final readonly class ApplicationsAction
         ];
     }
 
-    private static function id(mixed $value): ?int
+    private static function id(mixed $value, string $type): ?int
     {
-        if (!is_string($value) || preg_match('/\Avolunteer-([1-9][0-9]*)\z/', $value, $match) !== 1) {
+        if (!is_string($value) || preg_match('/\A' . $type . '-([1-9][0-9]*)\z/', $value, $match) !== 1) {
             return null;
         }
         $id = filter_var($match[1], FILTER_VALIDATE_INT);

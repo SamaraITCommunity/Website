@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Events\Presentation\Http\EventsAction;
+use App\Modules\Events\Presentation\Http\SpeakerApplicationsAction;
 use App\Modules\Identity\Presentation\Http\AuthAction;
 use App\Modules\Profile\Presentation\Http\AccountAction;
 use App\Modules\Site\Presentation\Http\AboutAction;
@@ -26,6 +27,8 @@ return [
             Route::get('/volunteer/tasks')->action([TasksAction::class, 'index'])->name('volunteer.tasks'),
             Route::get('/volunteer/tasks/{id}')->action([TasksAction::class, 'detail'])->name('volunteer.task'),
             Route::post('/volunteer/tasks/{id}/applications')->action([ApplicationsAction::class, 'submit'])->name('volunteer.apply'),
+            Route::get('/speaker/application-targets')->action([SpeakerApplicationsAction::class, 'targets'])->name('speaker.targets'),
+            Route::post('/speaker/applications')->action([SpeakerApplicationsAction::class, 'submit'])->name('speaker.apply'),
             Route::get('/auth/csrf')->action([AuthAction::class, 'csrf'])->name('auth.csrf'),
             Route::post('/auth/register')->action([AuthAction::class, 'register'])->name('auth.register'),
             Route::post('/auth/email/resend')->action([AuthAction::class, 'resend'])->name('auth.email.resend'),
