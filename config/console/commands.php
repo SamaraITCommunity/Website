@@ -14,6 +14,7 @@ return [
     'identity:set-access' => \App\Modules\Identity\Presentation\Console\AccessCommand::class,
     'identity:grant-community-role' => \App\Modules\Identity\Presentation\Console\CommunityRoleCommand::class,
     'profile:migrate' => \App\Modules\Profile\Presentation\Console\MigrateCommand::class,
+    'profile:prune-avatars' => \App\Modules\Profile\Presentation\Console\PruneAvatarsCommand::class,
     'identity:migrate' => \App\Modules\Identity\Presentation\Console\MigrateCommand::class,
     'identity:seed-test-accounts' => \App\Modules\Identity\Presentation\Console\SeedTestAccountsCommand::class,
     'identity:send-verification-mail' => \App\Modules\Identity\Presentation\Console\SendVerificationMailCommand::class,

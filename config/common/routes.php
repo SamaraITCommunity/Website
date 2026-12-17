@@ -7,6 +7,7 @@ use App\Modules\Events\Presentation\Http\SpeakerApplicationsAction;
 use App\Modules\Identity\Presentation\Http\AuthAction;
 use App\Modules\Identity\Presentation\Http\PasswordAction;
 use App\Modules\Profile\Presentation\Http\AccountAction;
+use App\Modules\Profile\Presentation\Http\AvatarAction;
 use App\Modules\Site\Presentation\Http\AboutAction;
 use App\Modules\Site\Presentation\Http\CatalogsAction;
 use App\Modules\Site\Presentation\Http\HomeAction;
@@ -45,6 +46,8 @@ return [
             Route::get('/me/applications')->action([ApplicationsAction::class, 'index'])->name('account.applications'),
             Route::post('/me/applications/{id}/withdraw')->action([ApplicationsAction::class, 'withdraw'])->name('account.applications.withdraw'),
             Route::patch('/me/profile')->action([AccountAction::class, 'update'])->name('account.profile.update'),
+            Route::post('/me/avatar')->action([AvatarAction::class, 'upload'])->name('account.avatar.upload'),
+            Route::get('/me/avatar/{id}')->action([AvatarAction::class, 'image'])->name('account.avatar.image'),
             Route::get('/events')->action([EventsAction::class, 'index'])->name('events.index'),
             Route::get('/events/calendar')->action([EventsAction::class, 'calendar'])->name('events.calendar'),
             Route::get('/events/{slug}')->action([EventsAction::class, 'detail'])->name('events.detail'),

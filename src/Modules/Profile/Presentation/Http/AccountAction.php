@@ -54,8 +54,9 @@ final readonly class AccountAction
         }
 
         $updated = $this->profiles->update($id, $displayName, $fields);
-        if ($updated === null) {
-            throw ApiProblem::validation(['professionId' => ['Выберите профессию из справочника.']]);
+        if (is_string($updated)) {
+            throw ApiProblem::validation([$updated => [$updated === 'avatarId'
+                ? 'Загрузите изображение заново.' : 'Выберите профессию из справочника.']]);
         }
 
         return $this->responses->json($updated);
@@ -99,8 +100,10 @@ final readonly class AccountAction
             }
 
             if ($field === 'avatarId') {
-                if ($value !== null) {
-                    $errors[$field] = ['Выбранное значение недоступно.'];
+                if ($value === null || (is_string($value) && preg_match('/\A[0-9a-f]{32}\z/', $value) === 1)) {
+                    $fields[$field] = $value;
+                } else {
+                    $errors[$field] = ['Загрузите изображение заново.'];
                 }
                 continue;
             }

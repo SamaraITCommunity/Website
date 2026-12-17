@@ -17,6 +17,7 @@
     "require": {
         "php": "8.2 - 8.5",
         "ext-filter": "*",
+        "ext-gd": "*",
         "ext-mbstring": "*",
         "ext-pdo": "*",
         "ext-pdo_pgsql": "*",
