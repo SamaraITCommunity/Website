@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SITC API — Swagger UI</title>
+    <link rel="icon" href="/api/docs/wordmark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css"
+          integrity="sha384-ZTIcl2CmY0wyM9ANOhomBco7rEUIlWztf6lGcLKCocKUrIgGCsfisuZyE+hadW8K" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css"
+          integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc" crossorigin="anonymous">
+    <link rel="stylesheet" href="/api/docs/brand.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js"
+            integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+" crossorigin="anonymous"></script>
+    <script defer src="/api/docs/swagger.js"></script>
+</head>
+<body>
+    <header class="docs-header">
+        <div class="docs-shell">
+            <img src="/api/docs/wordmark.svg" width="92" height="25" alt="SITC">
+            <div class="docs-actions">
+                <a href="/api/openapi.json">OpenAPI JSON</a>
+                <select id="docs-theme" aria-label="Тема оформления">
+                    <option value="system">Как в системе</option>
+                    <option value="light">Светлая</option>
+                    <option value="dark">Тёмная</option>
+                </select>
+            </div>
+        </div>
+    </header>
+    <main id="swagger-ui"></main>
+</body>
+</html>
