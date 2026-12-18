@@ -14,11 +14,17 @@ use App\Modules\Site\Presentation\Http\CatalogsAction;
 use App\Modules\Site\Presentation\Http\HomeAction;
 use App\Modules\Volunteer\Presentation\Http\ApplicationsAction;
 use App\Modules\Volunteer\Presentation\Http\TasksAction;
+use App\Web\DocumentationAction;
 use App\Web\HealthAction;
 use Yiisoft\Router\Group;
 use Yiisoft\Router\Route;
 
 return [
+    Route::get('/api/docs')->action([DocumentationAction::class, 'index'])->name('documentation.index'),
+    Route::get('/api/docs/swagger.js')->action([DocumentationAction::class, 'script'])->name('documentation.script'),
+    Route::get('/api/docs/brand.css')->action([DocumentationAction::class, 'stylesheet'])->name('documentation.stylesheet'),
+    Route::get('/api/docs/wordmark.svg')->action([DocumentationAction::class, 'wordmark'])->name('documentation.wordmark'),
+    Route::get('/api/openapi.json')->action([DocumentationAction::class, 'specification'])->name('documentation.specification'),
     Group::create('/api/v1')
         ->routes(
             Route::get('/health')

@@ -1,6 +1,6 @@
 # Бэкенд SITC — состояние MVP
 
-`Website` предоставляет JSON API на Yii 3 и хранит данные в PostgreSQL. Отдельный Next.js-клиент находится в репозитории [website-front](https://github.com/SamaraITCommunity/website-front). Общие требования и контракт описаны в [бизнес-ТЗ](https://github.com/SamaraITCommunity/website-front/blob/main/BUSINESS_REQUIREMENTS.md) и [OpenAPI](https://github.com/SamaraITCommunity/website-front/blob/main/openapi.json).
+`Website` предоставляет JSON API на Yii 3 и хранит данные в PostgreSQL. Отдельный Next.js-клиент находится в репозитории [website-front](https://github.com/SamaraITCommunity/website-front). Сценарии продукта описаны в [бизнес-ТЗ](https://github.com/SamaraITCommunity/website-front/blob/main/BUSINESS_REQUIREMENTS.md), реализованные ручки — в [OpenAPI бэкенда](openapi.json) и [локальном Swagger UI](http://127.0.0.1:8080/api/docs).
 
 ## Готово
 

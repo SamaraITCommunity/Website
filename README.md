@@ -32,3 +32,10 @@ make test                       # тесты Codeception
 Локальный Next.js может проксировать относительные запросы `/api/v1/*` на `http://127.0.0.1:8080`. Для проверки связи доступен `GET /api/v1/health`, который возвращает `{"status":"ok"}`. API аккаунтов описан в [документации Identity](src/Modules/Identity/README.md).
 
 Правила публикации и параметры API событий описаны в [документации Events](src/Modules/Events/README.md).
+
+## Swagger и OpenAPI
+
+- [Swagger UI](http://127.0.0.1:8080/api/docs) для просмотра и вызова ручек запущенного бэкенда. Доступны светлая и тёмная темы SITC.
+- [OpenAPI JSON](http://127.0.0.1:8080/api/openapi.json) для импорта в API-клиент. Исходник хранится в [docs/openapi.json](docs/openapi.json).
+
+Для закрытых ручек выполните `POST /auth/login` на странице Swagger с локальным тестовым аккаунтом. Браузер сохранит сессию, а Swagger автоматически запросит CSRF-токен для POST, PATCH и DELETE. Интерфейс загружает закреплённую версию Swagger UI с CDN.
