@@ -3,13 +3,14 @@
 COMPOSE ?= docker compose
 ARGS ?=
 
-.PHONY: help init build install up down restart ps logs shell composer yii test migrate
+.PHONY: help init build install up down restart ps logs shell composer yii test migrate check-ports
 
 help: ## Показать доступные команды
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 init: ## Создать .env, собрать образы, установить зависимости и запустить проект
 	@test -f .env || cp .env.example .env
+	$(MAKE) check-ports
 	$(COMPOSE) build
 	$(COMPOSE) run --rm app composer install
 	$(COMPOSE) up -d
@@ -20,7 +21,10 @@ build: ## Собрать образы
 install: ## Установить зависимости Composer
 	$(COMPOSE) run --rm app composer install
 
-up: ## Запустить контейнеры в фоне
+check-ports: ## Проверить локальные порты API, PostgreSQL и MailHog
+	@bash docker/scripts/check-ports.sh $(COMPOSE)
+
+up: check-ports ## Запустить контейнеры в фоне
 	$(COMPOSE) up -d
 
 down: ## Остановить и удалить контейнеры (данные сохраняются)
