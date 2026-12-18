@@ -1,6 +1,6 @@
 name: website
 services:
-  app:
+  app: &php-service
     build:
       context: .
       dockerfile: docker/php/Dockerfile
@@ -22,6 +22,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  worker:
+    <<: *php-service
+    entrypoint: ["/bin/sh", "/app/docker/php/maintenance.sh"]
+    command: []
+    user: www-data
+    init: true
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
+      mailhog:
+        condition: service_started
 
   nginx:
     image: nginx:1.27-alpine
