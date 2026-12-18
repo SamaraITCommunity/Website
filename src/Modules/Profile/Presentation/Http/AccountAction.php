@@ -54,6 +54,9 @@ final readonly class AccountAction
         }
 
         $updated = $this->profiles->update($id, $displayName, $fields);
+        if ($updated === 'AUTH_REQUIRED') {
+            throw new ApiProblem(401, $updated, 'Войдите в аккаунт.');
+        }
         if (is_string($updated)) {
             throw ApiProblem::validation([$updated => [$updated === 'avatarId'
                 ? 'Загрузите изображение заново.' : 'Выберите профессию из справочника.']]);

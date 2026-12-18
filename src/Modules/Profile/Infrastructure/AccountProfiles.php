@@ -32,12 +32,16 @@ final readonly class AccountProfiles
         $db = $this->factory->create();
         $db->beginTransaction();
         try {
+            $lock = $db->prepare('SELECT id FROM identity.account WHERE id = :id AND is_active FOR NO KEY UPDATE');
+            $lock->execute(['id' => $id]);
+            if ($lock->fetchColumn() === false) {
+                $db->rollBack();
+                return 'AUTH_REQUIRED';
+            }
             $changeAvatar = array_key_exists('avatarId', $fields);
             $avatar = $fields['avatarId'] ?? null;
             $previous = null;
             if ($changeAvatar) {
-                $lock = $db->prepare('SELECT id FROM identity.account WHERE id = :id FOR UPDATE');
-                $lock->execute(['id' => $id]);
                 $get = $db->prepare('SELECT avatar_id FROM profile.account_details WHERE account_id = :id');
                 $get->execute(['id' => $id]);
                 $previous = $get->fetchColumn() ?: null;

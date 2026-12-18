@@ -51,7 +51,11 @@ final readonly class AvatarAction
             throw self::tooLarge();
         }
 
-        return $this->api->json($this->avatars->upload($owner, self::webp($image)), 201);
+        $avatar = $this->avatars->upload($owner, self::webp($image));
+        if ($avatar === null) {
+            throw new ApiProblem(401, 'AUTH_REQUIRED', 'Войдите в аккаунт.');
+        }
+        return $this->api->json($avatar, 201);
     }
 
     public function image(ServerRequestInterface $request): ResponseInterface

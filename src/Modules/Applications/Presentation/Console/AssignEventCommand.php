@@ -41,6 +41,7 @@ final class AssignEventCommand extends Command
             'already_assigned' => 'Event already assigned.',
             'event_unavailable' => '<error>Published SITC event not found.</error>',
             'not_found' => '<error>Speaker application not found.</error>',
+            'cancelled' => '<error>A cancelled application cannot be assigned.</error>',
             'not_talk_bank' => '<error>Only applications from the talk bank can receive an assignment.</error>',
         });
 

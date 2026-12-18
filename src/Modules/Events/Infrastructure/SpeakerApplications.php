@@ -35,11 +35,13 @@ final readonly class SpeakerApplications
     {
         $destination = $target === null ? 'SELECT NULL::bigint AS id'
             : 'SELECT e.id FROM events.event e WHERE e.id = :target AND ' . self::OPEN . ' FOR UPDATE';
-        $query = $this->factory->create()->prepare('WITH destination AS (' . $destination . '), inserted AS (
+        $query = $this->factory->create()->prepare('WITH active_account AS (
+            SELECT id FROM identity.account WHERE id = :account AND is_active FOR SHARE
+            ), destination AS (' . $destination . '), inserted AS (
             INSERT INTO events.speaker_application (account_id, target_event_id, full_name, city, phone, email, telegram,
                 title, description, bio, company, position, photo_url)
-            SELECT :account, destination.id, :fullName, :city, :phone, :email, :telegram,
-                :title, :description, :bio, :company, :position, :photoUrl FROM destination
+            SELECT active_account.id, destination.id, :fullName, :city, :phone, :email, :telegram,
+                :title, :description, :bio, :company, :position, :photoUrl FROM active_account CROSS JOIN destination
             RETURNING id, title, status, submitted_at, updated_at, target_event_id, assigned_event_id)
             ' . self::ROW . ' FROM inserted a' . self::JOINS);
         $params = ['account' => $account] + $fields;
@@ -84,11 +86,14 @@ final readonly class SpeakerApplications
             return 'event_unavailable';
         }
 
-        $application = $db->prepare('SELECT target_event_id, assigned_event_id FROM events.speaker_application WHERE id = :id FOR UPDATE');
+        $application = $db->prepare('SELECT target_event_id, assigned_event_id, status FROM events.speaker_application WHERE id = :id FOR UPDATE');
         $application->execute(['id' => $id]);
         $row = $application->fetch(PDO::FETCH_ASSOC);
         if ($row === false) {
             return 'not_found';
+        }
+        if ($row['status'] === 'cancelled') {
+            return 'cancelled';
         }
         if ($row['target_event_id'] !== null) {
             return 'not_talk_bank';

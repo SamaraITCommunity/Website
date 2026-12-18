@@ -33,8 +33,7 @@ final readonly class Authentication
     {
         $account = $this->accounts->findByEmail(self::normalizeEmail($email));
         $hash = $account['password_hash'] ?? self::DUMMY_HASH;
-        $valid = password_verify($password, $hash)
-            && (password_get_info($hash)['algoName'] !== 'bcrypt' || strlen($password) <= 72);
+        $valid = self::matchesPassword($password, $hash);
         if (!$valid || $account === null || !$account['is_active']) {
             return 'INVALID_CREDENTIALS';
         }
@@ -45,6 +44,12 @@ final readonly class Authentication
         $this->signIn((int) $account['id'], (int) $account['auth_version']);
         unset($account['password_hash']);
         return $account;
+    }
+
+    public static function matchesPassword(string $password, string $hash): bool
+    {
+        return password_verify($password, $hash)
+            && (password_get_info($hash)['algoName'] !== 'bcrypt' || strlen($password) <= 72);
     }
 
     public function signIn(int $id, int $version): void

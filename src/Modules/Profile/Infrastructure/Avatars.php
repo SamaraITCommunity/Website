@@ -19,14 +19,16 @@ final readonly class Avatars
 
     public function __construct(private ConnectionFactory $factory, private MediaStorage $media) {}
 
-    public function upload(int $account, string $webp): array
+    public function upload(int $account, string $webp): ?array
     {
         $id = bin2hex(random_bytes(16));
         $secret = bin2hex(random_bytes(32));
         $key = 'avatars/' . $id . '.webp';
+        $view = $this->view($id, $secret);
 
         $db = $this->factory->create();
-        $query = $db->prepare('INSERT INTO profile.avatar (id, account_id, access_key, storage_key) VALUES (:id, :account, :secret, :key)');
+        $query = $db->prepare('INSERT INTO profile.avatar (id, account_id, access_key, storage_key)
+            SELECT :id, id, :secret, :key FROM identity.account WHERE id = :account AND is_active FOR SHARE');
         $this->media->write($key, (new StreamFactory())->createStream($webp));
         try {
             $query->execute(['id' => $id, 'account' => $account, 'secret' => $secret, 'key' => $key]);
@@ -34,8 +36,12 @@ final readonly class Avatars
             $this->media->remove($key);
             throw $exception;
         }
+        if ($query->rowCount() === 0) {
+            $this->media->remove($key);
+            return null;
+        }
 
-        return $this->view($id, $secret);
+        return $view;
     }
 
     public function view(string $id, string $secret): array

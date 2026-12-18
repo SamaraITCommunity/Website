@@ -25,6 +25,11 @@ final readonly class Applications
     public function submit(string $taskId, int $accountId, array $input): array|string
     {
         return $this->transaction(function (PDO $db) use ($taskId, $accountId, $input): array|string {
+            $account = $db->prepare('SELECT id FROM identity.account WHERE id = :id AND is_active FOR SHARE');
+            $account->execute(['id' => $accountId]);
+            if ($account->fetchColumn() === false) {
+                return 'AUTH_REQUIRED';
+            }
             $lock = $db->prepare('SELECT t.id FROM volunteer.task t LEFT JOIN events.event e ON e.id = t.event_id
                 WHERE t.id = :task AND t.published_at <= clock_timestamp()
                 AND (t.event_id IS NULL OR e.published_at <= clock_timestamp()) FOR UPDATE OF t');

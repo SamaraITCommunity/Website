@@ -38,6 +38,7 @@ final readonly class ApplicationsAction
         }
 
         throw match ($result) {
+            'AUTH_REQUIRED' => new ApiProblem(401, $result, 'Войдите в аккаунт.'),
             'NOT_FOUND' => new ApiProblem(404, $result, 'Волонтёрская задача не найдена.'),
             'ALREADY_APPLIED' => new ApiProblem(409, $result, 'Вы уже подали заявку на эту задачу.'),
             'TASK_CLOSED' => new ApiProblem(409, $result, 'Приём заявок на эту задачу закрыт.'),

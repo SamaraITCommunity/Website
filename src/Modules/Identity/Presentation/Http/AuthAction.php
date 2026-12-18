@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Presentation\Http;
 
 use App\Modules\Identity\Application\Authentication;
+use App\Modules\Identity\Infrastructure\AccountDeletion;
 use App\Modules\Identity\Infrastructure\Accounts;
 use App\Modules\Identity\Infrastructure\Registration;
 use App\Web\ApiProblem;
@@ -25,6 +26,7 @@ final readonly class AuthAction
         private Accounts $accounts,
         private Authentication $auth,
         private Registration $registration,
+        private AccountDeletion $deletion,
         private CurrentAccount $currentAccount,
         private SessionInterface $session,
         private CsrfTokenInterface $csrf,
@@ -124,6 +126,30 @@ final readonly class AuthAction
     public function logout(ServerRequestInterface $request): ResponseInterface
     {
         $this->currentAccount->requirePermission();
+        return $this->endSession($request);
+    }
+
+    public function deleteAccount(ServerRequestInterface $request): ResponseInterface
+    {
+        $account = $this->currentAccount->requirePermission();
+        $this->limit($request, 'delete_account', $account['email']);
+        $password = JsonInput::read($request)['currentPassword'] ?? null;
+        if (!Authentication::validPassword($password, 1)) {
+            throw ApiProblem::validation(['currentPassword' => ['Введите текущий пароль.']]);
+        }
+        $result = $this->deletion->delete((int) $account['id'], (int) $account['auth_version'], $password);
+        if ($result === 'AUTH_REQUIRED') {
+            throw new ApiProblem(401, $result, 'Войдите в аккаунт.');
+        }
+        if ($result === 'INVALID_CURRENT_PASSWORD') {
+            throw new ApiProblem(403, $result, 'Неверный текущий пароль.');
+        }
+
+        return $this->endSession($request);
+    }
+
+    private function endSession(ServerRequestInterface $request): ResponseInterface
+    {
         $cookie = $this->session->getCookieParameters();
         $name = $this->session->getName();
         $this->auth->logout();

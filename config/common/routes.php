@@ -42,6 +42,7 @@ return [
             Route::post('/auth/password/forgot')->action([PasswordAction::class, 'forgot'])->name('auth.password.forgot'),
             Route::post('/auth/password/reset')->action([PasswordAction::class, 'reset'])->name('auth.password.reset'),
             Route::get('/me')->action([AccountAction::class, 'me'])->name('account.me'),
+            Route::delete('/me')->action([AuthAction::class, 'deleteAccount'])->name('account.delete'),
             Route::get('/me/access')->action([AccountAction::class, 'access'])->name('account.access'),
             Route::post('/me/email-change')->action([EmailChangeAction::class, 'request'])->name('account.email-change.request'),
             Route::post('/me/email-change/confirm')->action([EmailChangeAction::class, 'confirm'])->name('account.email-change.confirm'),
