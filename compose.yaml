@@ -52,7 +52,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-website}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-website}
     ports:
-      - "127.0.0.1:${DB_PORT:-5432}:5432"
+      - "${WEB_BIND:-127.0.0.1}:${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -65,8 +65,15 @@ services:
     image: mailhog/mailhog:v1.0.1
     platform: linux/amd64
     ports:
-      - "127.0.0.1:${MAILHOG_PORT:-8025}:8025"
+      - "${WEB_BIND:-127.0.0.1}:${MAILHOG_PORT:-8025}:8025"
 
 volumes:
   postgres_data:
   app_runtime:
+
+networks:
+  default:
+    name: "${NETWORK:-website_default}"
+    ipam:
+      config:
+        - subnet: "${NETWORK_SUBNET:-10.20.0.0/24}"
